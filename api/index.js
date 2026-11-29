@@ -1279,6 +1279,7 @@ if (require.main === module) {
     // Static file serving
     let safePath = path.normalize(parsedUrl.pathname).replace(/^(\.\.[\/\\])+/, '');
     if (safePath === '/' || safePath === '\\') safePath = '/index.html';
+    if (safePath === '/admin' || safePath === '\\admin' || safePath === '/admin/' || safePath === '\\admin\\') safePath = '/admin.html';
     let filePath = path.join(PUBLIC_DIR, safePath);
 
     fs.stat(filePath, (err, stats) => {

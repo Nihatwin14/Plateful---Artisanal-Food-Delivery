@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/admin/stats")
+@RequestMapping("/api/admin")
 public class StatsController {
 
     private final OrderRepository orders;
@@ -26,7 +26,7 @@ public class StatsController {
     private final AuthService auth;
 
     public StatsController(OrderRepository orders, RestaurantRepository restaurants,
-                           MenuItemRepository menu, UserRepository users, AuthService auth) {
+            MenuItemRepository menu, UserRepository users, AuthService auth) {
         this.orders = orders;
         this.restaurants = restaurants;
         this.menu = menu;
@@ -34,12 +34,12 @@ public class StatsController {
         this.auth = auth;
     }
 
-    @GetMapping
+    @GetMapping("/stats")
     public Map<String, Object> getStats(@RequestHeader(value = "Authorization", required = false) String authHeader) {
         User user = auth.currentUser(authHeader);
         if (!"ADMIN".equals(user.getRole()) && !"RESTAURANT_OWNER".equals(user.getRole())) {
             throw new org.springframework.web.server.ResponseStatusException(
-                org.springframework.http.HttpStatus.FORBIDDEN, "Admins or restaurant owners only");
+                    org.springframework.http.HttpStatus.FORBIDDEN, "Admins or restaurant owners only");
         }
 
         List<Order> orderList = orders.findAll();
@@ -71,5 +71,23 @@ public class StatsController {
         stats.put("totalUsers", users.count());
 
         return stats;
+    }
+
+    @GetMapping("/users")
+    public List<Map<String, Object>> getUsers(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        auth.requireAdmin(authHeader);
+        return users.findAll().stream().map(u -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", u.getId());
+            m.put("name", u.getName());
+            m.put("email", u.getEmail());
+            m.put("role", u.getRole());
+            m.put("phone", u.getPhone() != null ? u.getPhone() : "");
+            m.put("defaultAddress", u.getDefaultAddress() != null ? u.getDefaultAddress() : "");
+            m.put("rewardPoints", 0);
+            m.put("createdAt", u.getCreatedAt());
+            return m;
+        }).toList();
     }
 }

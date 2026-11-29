@@ -202,12 +202,22 @@ function updateNav() {
     mNavAuth.textContent = 'Sign In';
   }
 
-  adminLink.hidden = !(user && user.role === 'ADMIN');
+  adminLink.hidden = false;
   ownerLink.hidden = !(user && (user.role === 'RESTAURANT_OWNER' || user.role === 'ADMIN'));
   mNavOwner.hidden = ownerLink.hidden;
-  mNavAdmin.hidden = adminLink.hidden;
+  mNavAdmin.hidden = false;
 
   const h = location.hash || '#/';
+  const isAdminRoute = (h === '#/admin');
+  document.body.classList.toggle('in-admin-mode', isAdminRoute);
+  const locPill = $('#locPillBtn');
+  const searchBar = $('#headerSearchBar');
+  const aiBtn = $('#aiAssistBtn');
+  const cartBtn = $('#cartBtn');
+  if (locPill) locPill.hidden = isAdminRoute;
+  if (searchBar) searchBar.hidden = isAdminRoute;
+  if (aiBtn) aiBtn.hidden = isAdminRoute;
+  if (cartBtn) cartBtn.hidden = isAdminRoute;
   $$('[data-nav]').forEach(a => {
     const key = a.dataset.nav;
     const on = (key === 'home' && (h === '#/' || h.startsWith('#/r/'))) ||
@@ -270,7 +280,17 @@ $$('[data-demo-role]').forEach(btn => {
       setUser(u);
       authDialog.close();
       toast('Welcome back, ' + u.name.split(' ')[0] + '! 🎉');
-      route();
+      if (u.role === 'ADMIN') {
+        location.hash = '#/admin';
+      } else if (u.role === 'RESTAURANT_OWNER') {
+        location.hash = '#/owner';
+      } else {
+        if (location.hash === '#/admin' || location.hash === '#/owner') {
+          location.hash = '#/';
+        } else {
+          route();
+        }
+      }
     } catch (e) {
       $('#authError').textContent = e.message;
     } finally {
@@ -301,7 +321,13 @@ $('#authForm').addEventListener('submit', async e => {
     authDialog.close();
     e.target.reset();
     toast(authMode === 'register' ? 'Welcome to Plateful! You got 200 bonus points 🎉' : 'Welcome back, ' + u.name.split(' ')[0] + '!');
-    route();
+    if (u.role === 'ADMIN') {
+      location.hash = '#/admin';
+    } else if (u.role === 'RESTAURANT_OWNER') {
+      location.hash = '#/owner';
+    } else {
+      route();
+    }
   } catch (err) {
     $('#authError').textContent = err.message;
   } finally {
@@ -1909,23 +1935,135 @@ async function showOwner() {
    ============================================================ */
 async function showAdmin() {
   if (!user || user.role !== 'ADMIN') {
-    view.innerHTML = `<div class="empty-state"><div class="empty-state-icon">⚙️</div><h1 class="empty-state-title">Admin Console</h1><p class="empty-state-desc">Restricted to system administrators.</p><button class="btn btn-primary" onclick="openAuth('login')">Sign In as Admin</button></div>`;
+    view.innerHTML = `
+      <div class="admin-auth-gate" style="max-width:540px; margin:2.5rem auto; padding:2.5rem 2rem; background:var(--bg-surface); border-radius:var(--radius-xl); box-shadow:var(--shadow-lg); text-align:center; border:1px solid var(--border-light);">
+        <div style="width:72px; height:72px; margin:0 auto 1.25rem; background:linear-gradient(135deg, #059669, #10b981); border-radius:20px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:2.2rem; box-shadow:0 10px 25px rgba(5,150,105,0.3);">
+          🛡️
+        </div>
+        <span style="display:inline-block; font-size:0.75rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--primary); background:var(--primary-light); padding:0.25rem 0.85rem; border-radius:9999px; margin-bottom:0.75rem;">Platform Operations</span>
+        <h1 style="font-size:1.85rem; font-weight:800; color:var(--text-main); margin-bottom:0.5rem;">Plateful Admin Console</h1>
+        <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:1.75rem;">Dedicated portal for Platform Administrators to manage live kitchen orders, partner restaurants, dish availability, and user accounts.</p>
+        
+        <div style="background:var(--bg-muted); border-radius:var(--radius-lg); padding:1.25rem; margin-bottom:1.5rem; text-align:left; border:1px solid var(--border-light);">
+          <div style="font-weight:700; font-size:0.88rem; color:var(--text-main); margin-bottom:0.35rem; display:flex; align-items:center; gap:0.5rem;">
+            <span>⚡ Instant Demo Admin Sign-In</span>
+          </div>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.85rem;">One click signs you in as <strong>Platform Admin</strong> (admin@plateful.com):</p>
+          <button class="btn btn-primary" id="instantAdminLoginBtn" type="button" style="width:100%; justify-content:center; font-weight:700; padding:0.75rem 1rem;">
+            🔑 Enter Admin Console
+          </button>
+        </div>
+
+        <div style="position:relative; margin:1.5rem 0; text-align:center;">
+          <hr style="border:none; border-top:1px solid var(--border-light);">
+          <span style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:var(--bg-surface); padding:0 0.75rem; font-size:0.75rem; color:var(--text-muted); font-weight:700;">OR SIGN IN MANUALLY</span>
+        </div>
+
+        <form id="directAdminLoginForm" style="text-align:left;">
+          <label class="form-label" style="font-size:0.82rem; font-weight:700;">Admin Email
+            <input name="email" id="directAdminEmail" type="email" value="admin@plateful.com" required style="width:100%; margin-top:0.35rem;">
+          </label>
+          <label class="form-label" style="font-size:0.82rem; font-weight:700; margin-top:0.75rem;">Admin Password
+            <input name="password" id="directAdminPass" type="password" value="admin123" required style="width:100%; margin-top:0.35rem;">
+          </label>
+          <p class="error" id="directAdminError" style="margin:0.5rem 0 0.75rem; font-size:0.82rem;"></p>
+          <button class="btn btn-primary" type="submit" style="width:100%; justify-content:center; margin-top:0.5rem;">Sign In to Console</button>
+        </form>
+
+        <div style="margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--border-light);">
+          <a href="#/" class="btn ghost small" style="width:100%; justify-content:center;">← Return to Customer Store</a>
+        </div>
+      </div>
+    `;
+
+    const instantBtn = $('#instantAdminLoginBtn');
+    if (instantBtn) {
+      instantBtn.onclick = async () => {
+        instantBtn.disabled = true;
+        instantBtn.textContent = 'Authenticating...';
+        try {
+          let u;
+          try {
+            u = await api('/auth/login', { method: 'POST', body: { email: 'admin@plateful.com', password: 'admin123' } });
+          } catch {
+            u = await api('/auth/login', { method: 'POST', body: { email: 'admin@food.com', password: 'admin123' } });
+          }
+          setUser(u);
+          toast('Admin authenticated! Loading console... 🛡️');
+          location.hash = '#/admin';
+          await showAdmin();
+        } catch (err) {
+          toast(err.message, 'error');
+          instantBtn.disabled = false;
+          instantBtn.textContent = '🔑 Enter Admin Console';
+        }
+      };
+    }
+
+    const directForm = $('#directAdminLoginForm');
+    if (directForm) {
+      directForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const errEl = $('#directAdminError');
+        errEl.textContent = '';
+        const email = $('#directAdminEmail').value.trim();
+        const password = $('#directAdminPass').value;
+        try {
+          const u = await api('/auth/login', { method: 'POST', body: { email, password } });
+          if (u.role !== 'ADMIN') {
+            throw new Error('This account (' + u.role + ') does not have Admin privileges.');
+          }
+          setUser(u);
+          toast('Welcome, Administrator! 🎉');
+          location.hash = '#/admin';
+          await showAdmin();
+        } catch (err) {
+          errEl.textContent = err.message;
+        }
+      };
+    }
     return;
   }
 
   view.innerHTML = '<div class="loading-spinner" style="padding:5rem;"><div class="spinner"></div></div>';
 
-  const [stats, orders, restaurants, users] = await Promise.all([
-    api('/admin/stats'),
-    api('/orders'),
-    api('/restaurants'),
-    api('/admin/users')
-  ]);
+  let stats = { totalRevenue: 0, totalOrders: 0, activeOrders: 0, totalRestaurants: 0, totalUsers: 0, totalMenuItems: 0 };
+  let orders = [];
+  let restaurants = [];
+  let users = [];
+
+  try {
+    const res = await Promise.all([
+      api('/admin/stats').catch(() => ({ totalRevenue: 0, totalOrders: 0, activeOrders: 0, totalRestaurants: 0, totalUsers: 0, totalMenuItems: 0 })),
+      api('/orders').catch(() => []),
+      api('/restaurants').catch(() => []),
+      api('/admin/users').catch(() => [])
+    ]);
+    stats = res[0] || stats;
+    orders = res[1] || [];
+    restaurants = res[2] || [];
+    users = res[3] || [];
+  } catch (err) {
+    console.error('Failed loading admin data:', err);
+  }
 
   view.innerHTML = `
-    <div class="admin-header">
-      <h1 class="section-title" style="font-size:2rem; margin-bottom:0.35rem;">Platform Admin Console</h1>
-      <p class="section-subtitle">Platform Overview • Orders • Restaurants • Users</p>
+    <!-- Dedicated Admin Top Banner -->
+    <div class="admin-top-banner" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; padding:1.15rem 1.35rem; background:linear-gradient(135deg, #065f46 0%, #059669 100%); border-radius:var(--radius-lg); color:#fff; margin-bottom:1.5rem; box-shadow:var(--shadow-md);">
+      <div>
+        <div style="display:flex; align-items:center; gap:0.6rem;">
+          <span style="font-size:1.35rem;">🛡️</span>
+          <h2 style="font-size:1.3rem; font-weight:800; color:#fff; margin:0; letter-spacing:-0.02em;">Platform Admin Console</h2>
+          <span style="background:rgba(255,255,255,0.22); padding:0.15rem 0.55rem; border-radius:9999px; font-size:0.72rem; font-weight:800; letter-spacing:0.04em;">ADMIN MODE</span>
+        </div>
+        <p style="margin:0.25rem 0 0; opacity:0.92; font-size:0.85rem;">Logged in as <strong>${esc(user.name)}</strong> (${esc(user.email)}) &bull; Full system authority</p>
+      </div>
+      <div style="display:flex; gap:0.65rem; align-items:center;">
+        <a href="#/" class="btn" style="background:#ffffff; color:#065f46; font-weight:700; border:none; box-shadow:0 2px 8px rgba(0,0,0,0.15); display:inline-flex; align-items:center; gap:0.35rem;">
+          🛒 View Customer Store
+        </a>
+        <button class="btn ghost small" style="color:#fff; border-color:rgba(255,255,255,0.4);" onclick="route();">↻ Refresh</button>
+      </div>
     </div>
 
     <!-- Stats Grid -->
@@ -2195,7 +2333,15 @@ clearSearchBtn.onclick = () => {
    Router
    ============================================================ */
 async function route() {
-  const h = location.hash || '#/';
+  const path = (window.location.pathname || '').toLowerCase();
+  let h = location.hash || '#/';
+
+  // Auto-redirect if accessing /admin or /admin.html directly
+  if ((path.endsWith('/admin') || path.endsWith('/admin.html') || path.includes('/admin/')) && (!location.hash || location.hash === '#/')) {
+    h = '#/admin';
+    location.hash = '#/admin';
+  }
+
   updateNav();
   window.scrollTo(0, 0);
 

@@ -3121,3 +3121,20 @@ dialog::backdrop {
   .topbar, .cart-drawer, .toast, .mobile-nav { display: none !important; }
   .page { padding: 0; }
 }
+
+/* ============================================================
+   Admin Mode Styling
+   ============================================================ */
+body.in-admin-mode .topbar {
+  border-bottom: 2px solid var(--primary);
+  background: var(--bg-surface);
+}
+
+.admin-top-banner {
+  animation: fadeIn 0.3s ease;
+}
+
+.admin-auth-gate {
+  animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
