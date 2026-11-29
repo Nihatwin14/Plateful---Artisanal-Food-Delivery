@@ -34,6 +34,11 @@ public class OrderController {
     public static class Line {
         public String menuItemId;
         public int quantity;
+        public List<String> customizations;
+        public Map<String, Object> nutrition;
+        public String dietaryTarget;
+        public String specialInstructions;
+        public double addOnPrice;
     }
 
     public static class OrderRequest {
@@ -76,6 +81,8 @@ public class OrderController {
 
         List<OrderItem> lines = new ArrayList<>();
         double subtotal = 0;
+        boolean orderHasCustomization = false;
+        StringBuilder customSummary = new StringBuilder();
         for (Line line : req.items) {
             if (line.quantity < 1 || line.quantity > 50) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be between 1 and 50");
@@ -88,8 +95,27 @@ public class OrderController {
             if (!item.isAvailable()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, item.getName() + " is currently unavailable");
             }
-            lines.add(new OrderItem(item.getId(), item.getName(), item.getPrice(), line.quantity, item.getImageUrl()));
-            subtotal += item.getPrice() * line.quantity;
+            double effectivePrice = item.getPrice() + Math.max(0, line.addOnPrice);
+            OrderItem oi = new OrderItem(
+                item.getId(),
+                item.getName(),
+                effectivePrice,
+                line.quantity,
+                item.getImageUrl(),
+                line.customizations,
+                line.nutrition,
+                line.dietaryTarget,
+                line.specialInstructions,
+                line.addOnPrice
+            );
+            lines.add(oi);
+            subtotal += effectivePrice * line.quantity;
+
+            if (line.customizations != null && !line.customizations.isEmpty()) {
+                orderHasCustomization = true;
+                if (customSummary.length() > 0) customSummary.append("; ");
+                customSummary.append(item.getName()).append(" (").append(String.join(", ", line.customizations)).append(")");
+            }
         }
 
         double deliveryFee = restaurant.getDeliveryFee();
@@ -104,6 +130,10 @@ public class OrderController {
         order.setRestaurantId(restaurant.getId());
         order.setRestaurantName(restaurant.getName());
         order.setItems(lines);
+        order.setHasCustomMeal(orderHasCustomization);
+        if (orderHasCustomization) {
+            order.setCustomMealSummary(customSummary.toString());
+        }
         order.setSubtotal(round(subtotal));
         order.setDeliveryFee(round(deliveryFee));
         order.setDiscount(round(discount));

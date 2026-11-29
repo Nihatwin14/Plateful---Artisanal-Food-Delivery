@@ -475,11 +475,12 @@ function addToCart(restaurant, item) {
   cart.restaurantName = restaurant.name;
   cart.restaurantDeliveryFee = restaurant.deliveryFee || 0;
 
-  const existing = cart.lines.find(l => l.menuItemId === item.id);
+  const existing = cart.lines.find(l => l.menuItemId === item.id && !l.isCustom);
   if (existing) {
     existing.qty = Math.min(50, existing.qty + 1);
   } else {
     cart.lines.push({
+      cartLineId: 'line_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       menuItemId: item.id,
       name: item.name,
       price: item.price,
@@ -493,7 +494,7 @@ function addToCart(restaurant, item) {
 }
 
 function changeCartQty(id, delta) {
-  const line = cart.lines.find(l => l.menuItemId === id);
+  const line = cart.lines.find(l => (l.cartLineId ? l.cartLineId === id : l.menuItemId === id));
   if (!line) return;
   line.qty = Math.min(50, line.qty + delta);
   if (line.qty <= 0) cart.lines = cart.lines.filter(l => l !== line);
@@ -544,16 +545,32 @@ function renderCart() {
 
     <div class="cart-items-wrapper">
       ${cart.lines.map(l => `
-        <div class="cart-item">
+        <div class="cart-item ${l.isCustom ? 'cart-item--custom' : ''}">
           <img class="cart-item-thumb" src="${esc(l.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100')}" alt="${esc(l.name)}" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100'" loading="lazy">
           <div class="cart-item-details">
-            <div class="cart-item-name">${esc(l.name)}</div>
-            <div class="cart-item-price">${money(l.price * l.qty)} <span style="font-size:0.75rem;color:var(--text-soft);">(${money(l.price)} each)</span></div>
+            <div class="cart-item-name">
+              ${esc(l.name)}
+              ${l.isCustom ? '<span class="badge-custom-tag">✨ Custom Meal</span>' : ''}
+            </div>
+            ${l.isCustom ? `
+              <div class="cart-custom-specs">
+                ${l.dietaryTarget ? `<span class="cart-spec-badge" style="background:#fef3c7; color:#92400e; font-weight:700;">🎯 ${esc(l.dietaryTarget)}</span>` : ''}
+                ${l.nutrition ? `
+                  <span class="cart-spec-badge">🔥 ${l.nutrition.calories || 0} kcal</span>
+                  <span class="cart-spec-badge">💪 ${l.nutrition.protein || 0}g P</span>
+                  <span class="cart-spec-badge">🌾 ${l.nutrition.carbs || 0}g C</span>
+                  <span class="cart-spec-badge">🥑 ${l.nutrition.fat || 0}g F</span>
+                ` : ''}
+              </div>
+              ${l.customizations && l.customizations.length ? `<div style="font-size:0.75rem; color:var(--text-soft); margin-top:0.25rem; line-height:1.3;">🥗 <strong>Ingredients:</strong> ${esc(l.customizations.join(', '))}</div>` : ''}
+              ${l.specialInstructions ? `<div style="font-size:0.75rem; color:var(--primary); margin-top:0.2rem; font-style:italic;">👨‍🍳 <em>Note: ${esc(l.specialInstructions)}</em></div>` : ''}
+            ` : ''}
+            <div class="cart-item-price">${money(l.price * l.qty)} <span style="font-size:0.75rem; color:var(--text-soft);">(${money(l.price)} each)</span></div>
           </div>
           <div class="cart-item-stepper">
-            <button type="button" data-cart-delta="-1" data-id="${esc(l.menuItemId)}" aria-label="Decrease quantity">&minus;</button>
+            <button type="button" data-cart-delta="-1" data-id="${esc(l.cartLineId || l.menuItemId)}" aria-label="Decrease quantity">&minus;</button>
             <span class="cart-item-qty">${l.qty}</span>
-            <button type="button" data-cart-delta="1" data-id="${esc(l.menuItemId)}" aria-label="Increase quantity">&plus;</button>
+            <button type="button" data-cart-delta="1" data-id="${esc(l.cartLineId || l.menuItemId)}" aria-label="Increase quantity">&plus;</button>
           </div>
         </div>`).join('')}
     </div>
@@ -726,7 +743,15 @@ async function submitOrder() {
         couponCode: cart.couponCode,
         paymentMethod,
         rewardPoints: cart.rewardPointsToRedeem || 0,
-        items: cart.lines.map(l => ({ menuItemId: l.menuItemId, quantity: l.qty }))
+        items: cart.lines.map(l => ({
+          menuItemId: l.menuItemId,
+          quantity: l.qty,
+          customizations: l.customizations || [],
+          nutrition: l.nutrition || null,
+          dietaryTarget: l.dietaryTarget || null,
+          specialInstructions: l.specialInstructions || null,
+          addOnPrice: l.addOnPrice || 0
+        }))
       }
     });
 
@@ -748,6 +773,418 @@ async function submitOrder() {
     btn.innerHTML = 'Place Order';
   }
 }
+
+/* ============================================================
+   Personalized Meal Customization & Nutrition Control Engine
+   ============================================================ */
+const CUSTOM_INGREDIENT_CATALOG = {
+  bases: [
+    { id: 'base_brown_rice', name: 'Brown Basmati Rice', price: 0, cal: 0, pro: 0, carb: 0, fat: 0, desc: 'Standard artisanal whole grain' },
+    { id: 'base_quinoa', name: 'Quinoa & Wild Rice', price: 40, cal: 45, pro: 4, carb: 15, fat: 1, desc: 'High mineral, fiber-rich blend' },
+    { id: 'base_cauli_rice', name: 'Cauliflower Rice (Low Carb)', price: 30, cal: -120, pro: 2, carb: -25, fat: 0, desc: 'Grated & lightly steamed' },
+    { id: 'base_sourdough', name: 'Multigrain Sourdough Slices', price: 25, cal: 35, pro: 3, carb: 12, fat: 1, desc: 'Slow-fermented prebiotic' },
+    { id: 'base_zucchini_noodles', name: 'Zucchini Noodles (Zoodles)', price: 35, cal: -140, pro: 2, carb: -28, fat: 0, desc: 'Ultra-low calorie spiral greens' }
+  ],
+  proteins: [
+    { id: 'pro_paneer', name: 'Grilled Artisanal Paneer', price: 60, cal: 140, pro: 14, carb: 3, fat: 9, desc: 'Rich fresh cottage cheese' },
+    { id: 'pro_tofu', name: 'Smoked Herb Organic Tofu', price: 50, cal: 95, pro: 12, carb: 2, fat: 5, desc: 'Plant-powered dense protein' },
+    { id: 'pro_lentils', name: 'Slow-Cooked Edamame & Lentils', price: 45, cal: 80, pro: 10, carb: 8, fat: 2, desc: 'Fiber-packed pulse medley' },
+    { id: 'pro_seeds', name: 'Almond & Hemp Seed Crust', price: 40, cal: 70, pro: 6, carb: 2, fat: 5, desc: 'Omega-3 crunch layer' },
+    { id: 'pro_chicken', name: 'Charred Herb Chicken Breast', price: 75, cal: 130, pro: 26, carb: 0, fat: 3, desc: 'Lean double-marinated cut' },
+    { id: 'pro_egg', name: 'Cage-Free Poached Egg', price: 30, cal: 72, pro: 6, carb: 1, fat: 5, desc: 'Rich yolk, high bio-availability' }
+  ],
+  veggies: [
+    { id: 'veg_spinach', name: 'Baby Spinach & Arugula', price: 25, cal: 15, pro: 1, carb: 2, fat: 0, desc: 'Iron & vitamin K boost' },
+    { id: 'veg_avocado', name: 'Fresh Hass Avocado Slices', price: 55, cal: 85, pro: 1, carb: 4, fat: 8, desc: 'Heart-healthy monounsaturated fats' },
+    { id: 'veg_broccoli', name: 'Steamed Broccoli & Asparagus', price: 35, cal: 30, pro: 3, carb: 4, fat: 0, desc: 'Micronutrient fiber powerhouse' },
+    { id: 'veg_microgreens', name: 'Sprouted Microgreens & Jalapeño', price: 20, cal: 10, pro: 1, carb: 2, fat: 0, desc: 'Antioxidant & zest boost' },
+    { id: 'veg_chia', name: 'Toasted Chia & Pumpkin Seeds', price: 30, cal: 55, pro: 3, carb: 2, fat: 4, desc: 'Zinc, magnesium & crunch' }
+  ],
+  prepStyles: [
+    { id: 'prep_signature', name: "Chef's Signature Roast", price: 0, cal: 0, pro: 0, carb: 0, fat: 0, desc: 'Standard chef kitchen balance' },
+    { id: 'prep_zero_oil', name: 'Zero-Oil Air-Charred', price: 0, cal: -60, pro: 0, carb: 0, fat: -7, desc: 'Heart-friendly dry sear' },
+    { id: 'prep_olive_oil', name: 'Cold-Pressed Extra Virgin Olive Oil', price: 20, cal: 45, pro: 0, carb: 0, fat: 5, desc: 'Polyphenol Mediterranean drizzle' },
+    { id: 'prep_a2_ghee', name: 'Grass-Fed Organic A2 Ghee (Light)', price: 25, cal: 50, pro: 0, carb: 0, fat: 6, desc: 'Ayurvedic clarifying roast' }
+  ]
+};
+
+let currentCustomDish = null;
+
+async function openCustomMealModal(dishId) {
+  let entry = menuCache[dishId];
+  if (!entry) {
+    try {
+      const item = await api('/menu/' + encodeURIComponent(dishId));
+      const restaurant = item.restaurantId ? await api('/restaurants/' + encodeURIComponent(item.restaurantId)) : { id: 'r_1', name: 'Artisanal Kitchen', deliveryFee: 40 };
+      entry = { item, restaurant };
+      menuCache[dishId] = entry;
+    } catch (e) {
+      toast('Could not load dish details for customization', 'error');
+      return;
+    }
+  }
+
+  currentCustomDish = entry;
+  const dish = entry.item;
+  const dialog = document.getElementById('customMealDialog');
+  if (!dialog) return;
+
+  const titleEl = document.getElementById('customMealDishName');
+  const descEl = document.getElementById('customMealDishDesc');
+  const idInp = document.getElementById('customMealDishId');
+  const notesInp = document.getElementById('customSpecialNotes');
+
+  if (titleEl) titleEl.textContent = `Personalize: ${dish.name}`;
+  if (descEl) descEl.textContent = dish.description || 'Select ingredients, balance macronutrients, and instruct the restaurant kitchen.';
+  if (idInp) idInp.value = dish.id;
+  if (notesInp) notesInp.value = '';
+
+  // Render Base Options (radio buttons)
+  const baseGrid = document.getElementById('baseOptions');
+  if (baseGrid) {
+    baseGrid.innerHTML = CUSTOM_INGREDIENT_CATALOG.bases.map((b, idx) => `
+      <label class="ingredient-card ${idx === 0 ? 'selected' : ''}" data-type="base">
+        <input type="radio" name="custom_base" value="${esc(b.id)}" ${idx === 0 ? 'checked' : ''} style="display:none;">
+        <div class="ingredient-header">
+          <span class="ingredient-name">${esc(b.name)}</span>
+          <span class="ingredient-price">${b.price > 0 ? `+${CURRENCY}${b.price}` : 'Free'}</span>
+        </div>
+        <div class="ingredient-meta">
+          ${b.cal !== 0 ? `${b.cal > 0 ? '+' : ''}${b.cal} kcal • ` : ''}${b.pro !== 0 ? `${b.pro > 0 ? '+' : ''}${b.pro}g Pro • ` : ''}${esc(b.desc)}
+        </div>
+      </label>
+    `).join('');
+  }
+
+  // Render Protein Boosters (checkboxes)
+  const proGrid = document.getElementById('proteinOptions');
+  if (proGrid) {
+    // If dish is vegetarian, exclude chicken by default
+    const availableProteins = dish.vegetarian
+      ? CUSTOM_INGREDIENT_CATALOG.proteins.filter(p => p.id !== 'pro_chicken')
+      : CUSTOM_INGREDIENT_CATALOG.proteins;
+
+    proGrid.innerHTML = availableProteins.map(p => `
+      <label class="ingredient-card" data-type="protein">
+        <input type="checkbox" name="custom_protein" value="${esc(p.id)}" style="display:none;">
+        <div class="ingredient-header">
+          <span class="ingredient-name">${esc(p.name)}</span>
+          <span class="ingredient-price">+${CURRENCY}${p.price}</span>
+        </div>
+        <div class="ingredient-meta">
+          +${p.cal} kcal • +${p.pro}g Pro • ${esc(p.desc)}
+        </div>
+      </label>
+    `).join('');
+  }
+
+  // Render Veggies / Superfoods (checkboxes)
+  const vegGrid = document.getElementById('veggieOptions');
+  if (vegGrid) {
+    vegGrid.innerHTML = CUSTOM_INGREDIENT_CATALOG.veggies.map(v => `
+      <label class="ingredient-card" data-type="veggie">
+        <input type="checkbox" name="custom_veggie" value="${esc(v.id)}" style="display:none;">
+        <div class="ingredient-header">
+          <span class="ingredient-name">${esc(v.name)}</span>
+          <span class="ingredient-price">+${CURRENCY}${v.price}</span>
+        </div>
+        <div class="ingredient-meta">
+          +${v.cal} kcal • +${v.pro}g Pro • ${esc(v.desc)}
+        </div>
+      </label>
+    `).join('');
+  }
+
+  // Render Cooking / Prep Styles (radio buttons)
+  const prepGrid = document.getElementById('prepOptions');
+  if (prepGrid) {
+    prepGrid.innerHTML = CUSTOM_INGREDIENT_CATALOG.prepStyles.map((pr, idx) => `
+      <label class="ingredient-card ${idx === 0 ? 'selected' : ''}" data-type="prep">
+        <input type="radio" name="custom_prep" value="${esc(pr.id)}" ${idx === 0 ? 'checked' : ''} style="display:none;">
+        <div class="ingredient-header">
+          <span class="ingredient-name">${esc(pr.name)}</span>
+          <span class="ingredient-price">${pr.price > 0 ? `+${CURRENCY}${pr.price}` : 'Free'}</span>
+        </div>
+        <div class="ingredient-meta">
+          ${pr.cal !== 0 ? `${pr.cal > 0 ? '+' : ''}${pr.cal} kcal • ` : ''}${esc(pr.desc)}
+        </div>
+      </label>
+    `).join('');
+  }
+
+  // Reset preset chips to 'Balanced'
+  document.querySelectorAll('#goalPresets .preset-chip').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.goal === 'balanced');
+  });
+
+  recalculateCustomNutrition();
+  dialog.showModal();
+}
+
+function recalculateCustomNutrition() {
+  if (!currentCustomDish) return;
+  const dish = currentCustomDish.item;
+
+  const baseCal = dish.calories || 420;
+  const basePro = dish.protein || 24;
+  const baseCarb = dish.carbs || 48;
+  const baseFat = dish.fat || 14;
+  const basePrice = dish.price || 0;
+
+  let deltaCal = 0, deltaPro = 0, deltaCarb = 0, deltaFat = 0;
+  let addOnTotal = 0;
+
+  // Sync selected visual class on cards
+  document.querySelectorAll('.ingredient-card').forEach(card => {
+    const input = card.querySelector('input');
+    if (input) card.classList.toggle('selected', input.checked);
+  });
+
+  // Base
+  const selBase = document.querySelector('input[name="custom_base"]:checked');
+  if (selBase) {
+    const b = CUSTOM_INGREDIENT_CATALOG.bases.find(x => x.id === selBase.value);
+    if (b) {
+      deltaCal += b.cal; deltaPro += b.pro; deltaCarb += b.carb; deltaFat += b.fat;
+      addOnTotal += b.price;
+    }
+  }
+
+  // Proteins
+  document.querySelectorAll('input[name="custom_protein"]:checked').forEach(inp => {
+    const p = CUSTOM_INGREDIENT_CATALOG.proteins.find(x => x.id === inp.value);
+    if (p) {
+      deltaCal += p.cal; deltaPro += p.pro; deltaCarb += p.carb; deltaFat += p.fat;
+      addOnTotal += p.price;
+    }
+  });
+
+  // Veggies
+  document.querySelectorAll('input[name="custom_veggie"]:checked').forEach(inp => {
+    const v = CUSTOM_INGREDIENT_CATALOG.veggies.find(x => x.id === inp.value);
+    if (v) {
+      deltaCal += v.cal; deltaPro += v.pro; deltaCarb += v.carb; deltaFat += v.fat;
+      addOnTotal += v.price;
+    }
+  });
+
+  // Prep Style
+  const selPrep = document.querySelector('input[name="custom_prep"]:checked');
+  if (selPrep) {
+    const pr = CUSTOM_INGREDIENT_CATALOG.prepStyles.find(x => x.id === selPrep.value);
+    if (pr) {
+      deltaCal += pr.cal; deltaPro += pr.pro; deltaCarb += pr.carb; deltaFat += pr.fat;
+      addOnTotal += pr.price;
+    }
+  }
+
+  const finalCal = Math.max(80, Math.round(baseCal + deltaCal));
+  const finalPro = Math.max(5, Math.round(basePro + deltaPro));
+  const finalCarb = Math.max(5, Math.round(baseCarb + deltaCarb));
+  const finalFat = Math.max(2, Math.round(baseFat + deltaFat));
+  const totalPrice = Math.round(basePrice + addOnTotal);
+
+  const calEl = document.getElementById('gaugeCalories');
+  const proEl = document.getElementById('gaugeProtein');
+  const carbEl = document.getElementById('gaugeCarbs');
+  const fatEl = document.getElementById('gaugeFat');
+  const totalEl = document.getElementById('customTotalPrice');
+
+  if (calEl) calEl.textContent = finalCal;
+  if (proEl) proEl.textContent = finalPro;
+  if (carbEl) carbEl.textContent = finalCarb;
+  if (fatEl) fatEl.textContent = finalFat;
+  if (totalEl) totalEl.textContent = money(totalPrice);
+}
+
+function applyDietaryGoalPreset(goal) {
+  if (!currentCustomDish) return;
+  const isVeg = currentCustomDish.item.vegetarian !== false;
+
+  // Uncheck checkboxes first
+  document.querySelectorAll('input[name="custom_protein"]').forEach(i => { i.checked = false; });
+  document.querySelectorAll('input[name="custom_veggie"]').forEach(i => { i.checked = false; });
+
+  if (goal === 'balanced') {
+    const b0 = document.querySelector('input[name="custom_base"][value="base_brown_rice"]');
+    if (b0) b0.checked = true;
+    const p0 = document.querySelector('input[name="custom_prep"][value="prep_signature"]');
+    if (p0) p0.checked = true;
+  } else if (goal === 'high-protein') {
+    const bQ = document.querySelector('input[name="custom_base"][value="base_quinoa"]');
+    if (bQ) bQ.checked = true;
+    const proTarget = isVeg ? 'pro_paneer' : 'pro_chicken';
+    const pTarget = document.querySelector(`input[name="custom_protein"][value="${proTarget}"]`);
+    if (pTarget) pTarget.checked = true;
+    const pLentil = document.querySelector('input[name="custom_protein"][value="pro_lentils"]');
+    if (pLentil) pLentil.checked = true;
+    const pPrep = document.querySelector('input[name="custom_prep"][value="prep_signature"]');
+    if (pPrep) pPrep.checked = true;
+  } else if (goal === 'low-carb') {
+    const bC = document.querySelector('input[name="custom_base"][value="base_cauli_rice"]');
+    if (bC) bC.checked = true;
+    const pAvoc = document.querySelector('input[name="custom_veggie"][value="veg_avocado"]');
+    if (pAvoc) pAvoc.checked = true;
+    const pBroc = document.querySelector('input[name="custom_veggie"][value="veg_broccoli"]');
+    if (pBroc) pBroc.checked = true;
+    const pPrep = document.querySelector('input[name="custom_prep"][value="prep_olive_oil"]');
+    if (pPrep) pPrep.checked = true;
+  } else if (goal === 'low-cal') {
+    const bZ = document.querySelector('input[name="custom_base"][value="base_zucchini_noodles"]');
+    if (bZ) bZ.checked = true;
+    const pSpin = document.querySelector('input[name="custom_veggie"][value="veg_spinach"]');
+    if (pSpin) pSpin.checked = true;
+    const pBroc = document.querySelector('input[name="custom_veggie"][value="veg_broccoli"]');
+    if (pBroc) pBroc.checked = true;
+    const pPrep = document.querySelector('input[name="custom_prep"][value="prep_zero_oil"]');
+    if (pPrep) pPrep.checked = true;
+  } else if (goal === 'vegan') {
+    const bQ = document.querySelector('input[name="custom_base"][value="base_quinoa"]');
+    if (bQ) bQ.checked = true;
+    const pTofu = document.querySelector('input[name="custom_protein"][value="pro_tofu"]');
+    if (pTofu) pTofu.checked = true;
+    const pSpin = document.querySelector('input[name="custom_veggie"][value="veg_spinach"]');
+    if (pSpin) pSpin.checked = true;
+    const pAvoc = document.querySelector('input[name="custom_veggie"][value="veg_avocado"]');
+    if (pAvoc) pAvoc.checked = true;
+    const pPrep = document.querySelector('input[name="custom_prep"][value="prep_olive_oil"]');
+    if (pPrep) pPrep.checked = true;
+  }
+
+  recalculateCustomNutrition();
+}
+
+// Dialog wiring
+const customMealDialog = document.getElementById('customMealDialog');
+if (customMealDialog) {
+  const closeBtn = document.getElementById('closeCustomMealBtn');
+  if (closeBtn) closeBtn.onclick = () => customMealDialog.close();
+
+  const presetsBox = document.getElementById('goalPresets');
+  if (presetsBox) {
+    presetsBox.addEventListener('click', e => {
+      const chip = e.target.closest('.preset-chip');
+      if (!chip) return;
+      document.querySelectorAll('#goalPresets .preset-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      applyDietaryGoalPreset(chip.dataset.goal);
+    });
+  }
+
+  const customForm = document.getElementById('customMealForm');
+  if (customForm) {
+    customForm.addEventListener('change', () => {
+      recalculateCustomNutrition();
+    });
+
+    customForm.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!currentCustomDish) return;
+
+      const dish = currentCustomDish.item;
+      const restaurant = currentCustomDish.restaurant;
+
+      if (cart.restaurantId && cart.restaurantId !== restaurant.id && cart.lines.length) {
+        if (!confirm(`Your cart has items from ${cart.restaurantName}.\n\nStart a fresh order from ${restaurant.name}?`)) return;
+        cart = { restaurantId: null, restaurantName: '', restaurantDeliveryFee: 0, lines: [], couponCode: '', discount: 0, rewardPointsToRedeem: 0, rewardDiscount: 0 };
+      }
+
+      cart.restaurantId = restaurant.id;
+      cart.restaurantName = restaurant.name;
+      cart.restaurantDeliveryFee = restaurant.deliveryFee || 0;
+
+      const selectedIngredients = [];
+      let addOnTotal = 0;
+      let deltaCal = 0, deltaPro = 0, deltaCarb = 0, deltaFat = 0;
+
+      const selBase = document.querySelector('input[name="custom_base"]:checked');
+      if (selBase) {
+        const item = CUSTOM_INGREDIENT_CATALOG.bases.find(b => b.id === selBase.value);
+        if (item) {
+          if (item.price > 0 || item.cal !== 0) selectedIngredients.push(`Base: ${item.name}`);
+          addOnTotal += item.price;
+          deltaCal += item.cal; deltaPro += item.pro; deltaCarb += item.carb; deltaFat += item.fat;
+        }
+      }
+
+      document.querySelectorAll('input[name="custom_protein"]:checked').forEach(chk => {
+        const item = CUSTOM_INGREDIENT_CATALOG.proteins.find(p => p.id === chk.value);
+        if (item) {
+          selectedIngredients.push(`+ ${item.name}`);
+          addOnTotal += item.price;
+          deltaCal += item.cal; deltaPro += item.pro; deltaCarb += item.carb; deltaFat += item.fat;
+        }
+      });
+
+      document.querySelectorAll('input[name="custom_veggie"]:checked').forEach(chk => {
+        const item = CUSTOM_INGREDIENT_CATALOG.veggies.find(v => v.id === chk.value);
+        if (item) {
+          selectedIngredients.push(`+ ${item.name}`);
+          addOnTotal += item.price;
+          deltaCal += item.cal; deltaPro += item.pro; deltaCarb += item.carb; deltaFat += item.fat;
+        }
+      });
+
+      const selPrep = document.querySelector('input[name="custom_prep"]:checked');
+      if (selPrep) {
+        const item = CUSTOM_INGREDIENT_CATALOG.prepStyles.find(p => p.id === selPrep.value);
+        if (item && (item.id !== 'prep_signature' || item.price > 0)) {
+          selectedIngredients.push(`Prep: ${item.name}`);
+          addOnTotal += item.price;
+          deltaCal += item.cal; deltaPro += item.pro; deltaCarb += item.carb; deltaFat += item.fat;
+        }
+      }
+
+      const notesInp = document.getElementById('customSpecialNotes');
+      const specialNotes = notesInp ? notesInp.value.trim() : '';
+      const activePresetBtn = document.querySelector('#goalPresets .preset-chip.active');
+      const dietaryTarget = activePresetBtn ? activePresetBtn.textContent.trim() : 'Personalized Nutrition';
+
+      const finalCal = Math.max(80, Math.round((dish.calories || 420) + deltaCal));
+      const finalPro = Math.max(5, Math.round((dish.protein || 24) + deltaPro));
+      const finalCarb = Math.max(5, Math.round((dish.carbs || 48) + deltaCarb));
+      const finalFat = Math.max(2, Math.round((dish.fat || 14) + deltaFat));
+      const finalUnitPrice = Math.round((dish.price + addOnTotal) * 100) / 100;
+
+      const lineId = 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
+      cart.lines.push({
+        cartLineId: lineId,
+        menuItemId: dish.id,
+        name: dish.name,
+        price: finalUnitPrice,
+        basePrice: dish.price,
+        addOnPrice: addOnTotal,
+        imageUrl: dish.imageUrl,
+        qty: 1,
+        isCustom: true,
+        dietaryTarget: dietaryTarget,
+        customizations: selectedIngredients.length ? selectedIngredients : ['Customized Nutrition Balance'],
+        nutrition: {
+          calories: finalCal,
+          protein: finalPro,
+          carbs: finalCarb,
+          fat: finalFat
+        },
+        specialInstructions: specialNotes || null
+      });
+
+      saveCart();
+      customMealDialog.close();
+      openCartDrawer();
+      toast(`✨ Personalized ${dish.name} added to your order!`);
+    });
+  }
+}
+
+// Global click delegation for [data-custom-meal]
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-custom-meal]');
+  if (btn) {
+    const dishId = btn.dataset.customMeal;
+    openCustomMealModal(dishId);
+  }
+});
 
 /* ============================================================
    AI Food Assistant
@@ -1282,6 +1719,11 @@ function renderDishSections(items, isOwner) {
 }
 
 function dishCardHTML(i, isOwner) {
+  const cal = i.calories || 420;
+  const pro = i.protein || 24;
+  const carb = i.carbs || 48;
+  const fat = i.fat || 14;
+
   return `
     <div class="dish-card ${!i.available ? 'unavailable' : ''}" id="dish-card-${esc(i.id)}">
       <div class="dish-info">
@@ -1294,7 +1736,6 @@ function dishCardHTML(i, isOwner) {
         <div class="dish-price-row">
           <div>
             <span class="dish-price">${CURRENCY}${i.price}</span>
-            ${i.calories ? `<span class="dish-calories"> • ${i.calories} kcal</span>` : ''}
             ${i.prepTime ? `<span class="dish-prep-time" style="display:inline-flex; align-items:center; gap:3px; margin-left:6px; font-size:0.72rem; color:var(--text-soft);">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${i.prepTime} min
             </span>` : ''}
@@ -1308,12 +1749,23 @@ function dishCardHTML(i, isOwner) {
             </label>
           </div>` : ''}
         </div>
+        <div class="dish-nutrition-chips">
+          <span class="nutrition-chip chip-cal">🔥 ${cal} kcal</span>
+          <span class="nutrition-chip chip-pro">💪 ${pro}g P</span>
+          <span class="nutrition-chip chip-carb">🌾 ${carb}g C</span>
+          <span class="nutrition-chip chip-fat">🥑 ${fat}g F</span>
+        </div>
       </div>
       <div class="dish-img-wrap">
         <img class="dish-img" src="${esc(i.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300')}" alt="${esc(i.name)}" loading="lazy">
         <div class="dish-add-btn-wrap" id="dish-action-${esc(i.id)}">
           <!-- Rendered by renderDishButtons() -->
         </div>
+        ${!isOwner && i.available !== false ? `
+          <button class="btn-customize-meal" type="button" data-custom-meal="${esc(i.id)}" title="Personalize ingredients & nutrition targets">
+            ✨ Customize
+          </button>
+        ` : ''}
       </div>
     </div>`;
 }
@@ -1470,6 +1922,15 @@ function renderOrderCard(o, admin = false, isLive = false) {
         <span class="status-badge" data-status="${esc(o.status)}">${esc(STATUS_LABEL[o.status] || o.status)}</span>
       </div>
 
+      ${o.hasCustomMeal ? `
+        <div class="custom-meal-card" style="margin: 0.5rem 0 0.85rem 0; padding: 0.65rem 0.9rem; border-radius: var(--radius-sm);">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; flex-wrap:wrap;">
+            <span style="font-weight:800; font-size:0.82rem; color:#9a3412;">🥗 CUSTOM DIETARY & NUTRITION ORDER</span>
+            ${o.customMealSummary ? `<span style="font-size:0.75rem; color:#78350f; font-weight:600;">${esc(o.customMealSummary)}</span>` : ''}
+          </div>
+        </div>
+      ` : ''}
+
       <!-- Status Tracker -->
       ${!isCancelled && !isScheduled ? `
       <div class="order-stepper">
@@ -1495,11 +1956,35 @@ function renderOrderCard(o, admin = false, isLive = false) {
 
       <!-- Items List -->
       <ul class="order-items-list">
-        ${o.items.map(i => `
-          <li class="order-item-row">
-            <span><strong>${i.quantity}×</strong> ${esc(i.name)}</span>
-            <span style="font-weight:700;">${CURRENCY}${(i.price * i.quantity).toFixed(0)}</span>
-          </li>`).join('')}
+        ${o.items.map(i => {
+          const hasSpecs = (i.customizations && i.customizations.length) || i.dietaryTarget || i.specialInstructions || i.nutrition;
+          return `
+          <li class="order-item-row" style="${hasSpecs ? 'flex-direction:column; align-items:flex-start; gap:0.35rem;' : ''}">
+            <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+              <span>
+                <strong>${i.quantity}×</strong> ${esc(i.name)}
+                ${hasSpecs ? '<span class="badge-custom-tag" style="margin-left:6px;">✨ Custom Meal</span>' : ''}
+              </span>
+              <span style="font-weight:700;">${CURRENCY}${(i.price * i.quantity).toFixed(0)}</span>
+            </div>
+            ${hasSpecs ? `
+              <div class="chef-custom-prep-box" style="margin-top:0.25rem; width:100%;">
+                <div class="chef-custom-prep-title">🥗 CHEF CUSTOM PREPARATION REQUIRED</div>
+                ${i.dietaryTarget ? `<div style="margin-bottom:0.25rem; font-weight:700; color:#92400e; font-size:0.8rem;">🎯 Target: ${esc(i.dietaryTarget)}</div>` : ''}
+                ${i.nutrition ? `
+                  <div class="custom-specs-list" style="margin-bottom:0.3rem;">
+                    <span class="custom-spec-pill">🔥 ${i.nutrition.calories || 0} kcal</span>
+                    <span class="custom-spec-pill">💪 ${i.nutrition.protein || 0}g Pro</span>
+                    <span class="custom-spec-pill">🌾 ${i.nutrition.carbs || 0}g Carb</span>
+                    <span class="custom-spec-pill">🥑 ${i.nutrition.fat || 0}g Fat</span>
+                  </div>
+                ` : ''}
+                ${i.customizations && i.customizations.length ? `<div style="font-size:0.78rem; color:#1e293b; margin-top:0.2rem;"><strong>Ingredients:</strong> ${esc(i.customizations.join(' • '))}</div>` : ''}
+                ${i.specialInstructions ? `<div style="font-size:0.78rem; color:#b45309; margin-top:0.25rem; font-style:italic;">👨‍🍳 <em>Kitchen Instruction: ${esc(i.specialInstructions)}</em></div>` : ''}
+              </div>
+            ` : ''}
+          </li>`;
+        }).join('')}
       </ul>
 
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; font-size:0.85rem; color:var(--text-muted); padding-top:var(--space-3); border-top:1px solid var(--border-light);">
@@ -1578,7 +2063,20 @@ view.addEventListener('click', async e => {
       cart.restaurantId = order.restaurantId;
       cart.restaurantName = order.restaurantName;
       cart.restaurantDeliveryFee = order.deliveryFee || 0;
-      cart.lines = order.items.map(i => ({ menuItemId: i.menuItemId, name: i.name, price: i.price, imageUrl: i.imageUrl, qty: i.quantity }));
+      cart.lines = order.items.map(i => ({
+        cartLineId: 'line_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        menuItemId: i.menuItemId,
+        name: i.name,
+        price: i.price,
+        imageUrl: i.imageUrl,
+        qty: i.quantity,
+        isCustom: !!(i.customizations && i.customizations.length) || !!i.dietaryTarget,
+        customizations: i.customizations || [],
+        nutrition: i.nutrition || null,
+        dietaryTarget: i.dietaryTarget || null,
+        specialInstructions: i.specialInstructions || null,
+        addOnPrice: i.addOnPrice || 0
+      }));
       cart.couponCode = '';
       cart.discount = 0;
       saveCart();
@@ -1631,6 +2129,10 @@ async function openReceiptModal(orderId) {
         <div style="display:flex; justify-content:space-between; margin-bottom:0.35rem;"><span style="color:var(--text-muted);">Payment</span><span>${esc(o.paymentMethod)} — ${esc(o.paymentStatus)}</span></div>
         <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted);">Deliver to</span><span style="text-align:right; max-width:60%;">${esc(o.address)}</span></div>
       </div>
+      ${o.hasCustomMeal ? `
+        <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:0.5rem 0.75rem; font-size:0.78rem; color:#92400e; margin-bottom:0.75rem;">
+          🥗 <strong>Chef Kitchen Preparation:</strong> Custom dietary & nutrition specifications attached
+        </div>` : ''}
       <table style="width:100%; border-collapse:collapse; font-size:0.88rem; margin-bottom:var(--space-4);">
         <thead>
           <tr style="border-bottom:2px solid var(--border-light);">
@@ -1642,7 +2144,12 @@ async function openReceiptModal(orderId) {
         <tbody>
           ${o.items.map(i => `
             <tr style="border-bottom:1px solid var(--border-light);">
-              <td style="padding:0.5rem 0;">${esc(i.name)}</td>
+              <td style="padding:0.5rem 0;">
+                <div><strong>${esc(i.name)}</strong>${(i.customizations && i.customizations.length) || i.dietaryTarget ? ' <span class="badge-custom-tag" style="font-size:0.68rem;">✨ Custom</span>' : ''}</div>
+                ${i.customizations && i.customizations.length ? `<div style="font-size:0.75rem; color:var(--text-soft);">🥗 ${esc(i.customizations.join(', '))}</div>` : ''}
+                ${i.nutrition ? `<div style="font-size:0.72rem; color:var(--primary); font-weight:600;">🔥 ${i.nutrition.calories || 0} kcal • 💪 ${i.nutrition.protein || 0}g P • 🌾 ${i.nutrition.carbs || 0}g C • 🥑 ${i.nutrition.fat || 0}g F</div>` : ''}
+                ${i.specialInstructions ? `<div style="font-size:0.72rem; color:#b45309; font-style:italic;">Note: ${esc(i.specialInstructions)}</div>` : ''}
+              </td>
               <td style="padding:0.5rem 0; text-align:center;">${i.quantity}</td>
               <td style="padding:0.5rem 0; text-align:right; font-weight:700;">${CURRENCY}${(i.price * i.quantity).toFixed(0)}</td>
             </tr>`).join('')}

@@ -19,6 +19,9 @@ public class MenuItem {
     private boolean vegetarian = false;
     private boolean spicy = false;
     private int calories = 420;
+    private int protein = 24;
+    private int carbs = 48;
+    private int fat = 14;
     private double rating = 4.8;
 
     public MenuItem() {}
@@ -66,6 +69,12 @@ public class MenuItem {
     public void setSpicy(boolean spicy) { this.spicy = spicy; }
     public int getCalories() { return calories; }
     public void setCalories(int calories) { this.calories = calories; }
+    public int getProtein() { return protein; }
+    public void setProtein(int protein) { this.protein = protein; }
+    public int getCarbs() { return carbs; }
+    public void setCarbs(int carbs) { this.carbs = carbs; }
+    public int getFat() { return fat; }
+    public void setFat(int fat) { this.fat = fat; }
     public double getRating() { return rating; }
     public void setRating(double rating) { this.rating = rating; }
 }

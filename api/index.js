@@ -209,37 +209,37 @@ const RESTAURANTS = [
 
 const MENU_ITEMS = [
   // Lantern Noodle House (rst_1)
-  { id: 'm_1', restaurantId: 'rst_1', name: 'Sichuan Dan Dan Noodles', description: 'Spicy toasted sesame chili oil broth, braised minced pork, bok choy, crispy peanuts', price: 249, category: 'Noodles', imageUrl: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=600', available: true, vegetarian: false, spicy: true, calories: 580, prepTime: 15, orderCount: 480 },
-  { id: 'm_2', restaurantId: 'rst_1', name: 'Slow-Braised Beef Noodle Soup', description: '12-hour star anise beef bone broth, tender brisket cuts, hand-pulled wheat noodles', price: 299, category: 'Noodles', imageUrl: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=600', available: true, vegetarian: false, spicy: false, calories: 640, prepTime: 18, orderCount: 320 },
-  { id: 'm_3', restaurantId: 'rst_1', name: 'Pan-Fried Pork & Chive Dumplings', description: 'Eight golden-crisp handmade dumplings served with ginger black vinegar dip', price: 189, category: 'Starters', imageUrl: 'https://images.unsplash.com/photo-1541696432-82c6da8ce7bf?w=600', available: true, vegetarian: false, spicy: false, calories: 420, prepTime: 12, orderCount: 560 },
-  { id: 'm_4', restaurantId: 'rst_1', name: 'Smashed Garlic Chili Cucumber', description: 'Crispy Persian cucumbers dressed in toasted sesame, garlic, and vinegar', price: 129, category: 'Starters', imageUrl: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600', available: true, vegetarian: true, spicy: true, calories: 180, prepTime: 8, orderCount: 210 },
-  { id: 'm_5', restaurantId: 'rst_1', name: 'Wild Honey Jasmine Iced Tea', description: 'Freshly brewed organic jasmine blossom tea chilled over crushed ice', price: 89, category: 'Beverages', imageUrl: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=600', available: true, vegetarian: true, spicy: false, calories: 90, prepTime: 5, orderCount: 340 },
+  { id: 'm_1', restaurantId: 'rst_1', name: 'Sichuan Dan Dan Noodles', description: 'Spicy toasted sesame chili oil broth, braised minced pork, bok choy, crispy peanuts', price: 249, category: 'Noodles', imageUrl: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=600', available: true, vegetarian: false, spicy: true, calories: 580, protein: 26, carbs: 62, fat: 22, customizable: true, prepTime: 15, orderCount: 480 },
+  { id: 'm_2', restaurantId: 'rst_1', name: 'Slow-Braised Beef Noodle Soup', description: '12-hour star anise beef bone broth, tender brisket cuts, hand-pulled wheat noodles', price: 299, category: 'Noodles', imageUrl: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=600', available: true, vegetarian: false, spicy: false, calories: 640, protein: 38, carbs: 58, fat: 18, customizable: true, prepTime: 18, orderCount: 320 },
+  { id: 'm_3', restaurantId: 'rst_1', name: 'Pan-Fried Pork & Chive Dumplings', description: 'Eight golden-crisp handmade dumplings served with ginger black vinegar dip', price: 189, category: 'Starters', imageUrl: 'https://images.unsplash.com/photo-1541696432-82c6da8ce7bf?w=600', available: true, vegetarian: false, spicy: false, calories: 420, protein: 20, carbs: 42, fat: 16, customizable: true, prepTime: 12, orderCount: 560 },
+  { id: 'm_4', restaurantId: 'rst_1', name: 'Smashed Garlic Chili Cucumber', description: 'Crispy Persian cucumbers dressed in toasted sesame, garlic, and vinegar', price: 129, category: 'Starters', imageUrl: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600', available: true, vegetarian: true, spicy: true, calories: 180, protein: 4, carbs: 12, fat: 8, customizable: true, prepTime: 8, orderCount: 210 },
+  { id: 'm_5', restaurantId: 'rst_1', name: 'Wild Honey Jasmine Iced Tea', description: 'Freshly brewed organic jasmine blossom tea chilled over crushed ice', price: 89, category: 'Beverages', imageUrl: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=600', available: true, vegetarian: true, spicy: false, calories: 90, protein: 1, carbs: 22, fat: 0, customizable: false, prepTime: 5, orderCount: 340 },
 
   // Fornello Pizza (rst_2)
-  { id: 'm_6', restaurantId: 'rst_2', name: 'Margherita Di Bufala', description: 'San Marzano D.O.P. tomato sauce, fresh buffalo mozzarella, fresh basil, EVOO', price: 349, category: 'Pizza', imageUrl: 'https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?w=600', available: true, vegetarian: true, spicy: false, calories: 680, prepTime: 20, orderCount: 890 },
-  { id: 'm_7', restaurantId: 'rst_2', name: 'Diavola & Hot Honey', description: 'Calabrian spicy soppressata, smoked fior di latte, hot chili infused honey', price: 399, category: 'Pizza', imageUrl: 'https://images.unsplash.com/photo-1534308983496-4fabb1a015ee?w=600', available: true, vegetarian: false, spicy: true, calories: 780, prepTime: 22, orderCount: 675 },
-  { id: 'm_8', restaurantId: 'rst_2', name: 'Truffle Wild Mushroom', description: 'Roasted cremini and shiitake, fontina cheese, white truffle cream sauce', price: 449, category: 'Pizza', imageUrl: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=600', available: true, vegetarian: true, spicy: false, calories: 720, prepTime: 25, orderCount: 410 },
-  { id: 'm_9', restaurantId: 'rst_2', name: 'Garlic Butter Herb Knots', description: 'Six fresh-baked dough knots glazed with confit garlic butter, parmesan', price: 149, category: 'Sides', imageUrl: 'https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?w=600', available: true, vegetarian: true, spicy: false, calories: 360, prepTime: 15, orderCount: 560 },
+  { id: 'm_6', restaurantId: 'rst_2', name: 'Margherita Di Bufala', description: 'San Marzano D.O.P. tomato sauce, fresh buffalo mozzarella, fresh basil, EVOO', price: 349, category: 'Pizza', imageUrl: 'https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?w=600', available: true, vegetarian: true, spicy: false, calories: 680, protein: 28, carbs: 74, fat: 24, customizable: true, prepTime: 20, orderCount: 890 },
+  { id: 'm_7', restaurantId: 'rst_2', name: 'Diavola & Hot Honey', description: 'Calabrian spicy soppressata, smoked fior di latte, hot chili infused honey', price: 399, category: 'Pizza', imageUrl: 'https://images.unsplash.com/photo-1534308983496-4fabb1a015ee?w=600', available: true, vegetarian: false, spicy: true, calories: 780, protein: 34, carbs: 76, fat: 32, customizable: true, prepTime: 22, orderCount: 675 },
+  { id: 'm_8', restaurantId: 'rst_2', name: 'Truffle Wild Mushroom', description: 'Roasted cremini and shiitake, fontina cheese, white truffle cream sauce', price: 449, category: 'Pizza', imageUrl: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=600', available: true, vegetarian: true, spicy: false, calories: 720, protein: 24, carbs: 72, fat: 28, customizable: true, prepTime: 25, orderCount: 410 },
+  { id: 'm_9', restaurantId: 'rst_2', name: 'Garlic Butter Herb Knots', description: 'Six fresh-baked dough knots glazed with confit garlic butter, parmesan', price: 149, category: 'Sides', imageUrl: 'https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?w=600', available: true, vegetarian: true, spicy: false, calories: 360, protein: 9, carbs: 44, fat: 14, customizable: true, prepTime: 15, orderCount: 560 },
 
   // Masala Junction (rst_3)
-  { id: 'm_10', restaurantId: 'rst_3', name: 'Royal Butter Chicken', description: 'Tender tandoor roasted chicken simmered in velvet tomato cream gravy, served with naan', price: 349, category: 'Curries', imageUrl: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=600', available: true, vegetarian: false, spicy: false, calories: 710, prepTime: 25, orderCount: 1240 },
-  { id: 'm_11', restaurantId: 'rst_3', name: 'Paneer Tikka Masala', description: 'Charred cottage cheese cubes in spiced onion-bell pepper gravy', price: 299, category: 'Curries', imageUrl: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=600', available: true, vegetarian: true, spicy: true, calories: 650, prepTime: 20, orderCount: 980 },
-  { id: 'm_12', restaurantId: 'rst_3', name: 'Charred Garlic Butter Naan', description: 'Tandoor-blistered flatbread brushed with crushed garlic and ghee', price: 79, category: 'Breads', imageUrl: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600', available: true, vegetarian: true, spicy: false, calories: 240, prepTime: 10, orderCount: 1100 },
-  { id: 'm_13', restaurantId: 'rst_3', name: 'Dal Makhani', description: 'Slow-cooked black lentils with butter and cream, 24-hour recipe', price: 249, category: 'Curries', imageUrl: 'https://images.unsplash.com/photo-1546833998-877b37c2e5c6?w=600', available: true, vegetarian: true, spicy: false, calories: 480, prepTime: 20, orderCount: 756 },
+  { id: 'm_10', restaurantId: 'rst_3', name: 'Royal Butter Chicken', description: 'Tender tandoor roasted chicken simmered in velvet tomato cream gravy, served with naan', price: 349, category: 'Curries', imageUrl: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=600', available: true, vegetarian: false, spicy: false, calories: 710, protein: 42, carbs: 32, fat: 38, customizable: true, prepTime: 25, orderCount: 1240 },
+  { id: 'm_11', restaurantId: 'rst_3', name: 'Paneer Tikka Masala', description: 'Charred cottage cheese cubes in spiced onion-bell pepper gravy', price: 299, category: 'Curries', imageUrl: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=600', available: true, vegetarian: true, spicy: true, calories: 650, protein: 28, carbs: 36, fat: 34, customizable: true, prepTime: 20, orderCount: 980 },
+  { id: 'm_12', restaurantId: 'rst_3', name: 'Charred Garlic Butter Naan', description: 'Tandoor-blistered flatbread brushed with crushed garlic and ghee', price: 79, category: 'Breads', imageUrl: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600', available: true, vegetarian: true, spicy: false, calories: 240, protein: 7, carbs: 38, fat: 8, customizable: true, prepTime: 10, orderCount: 1100 },
+  { id: 'm_13', restaurantId: 'rst_3', name: 'Dal Makhani', description: 'Slow-cooked black lentils with butter and cream, 24-hour recipe', price: 249, category: 'Curries', imageUrl: 'https://images.unsplash.com/photo-1546833998-877b37c2e5c6?w=600', available: true, vegetarian: true, spicy: false, calories: 480, protein: 18, carbs: 42, fat: 22, customizable: true, prepTime: 20, orderCount: 756 },
 
   // Smash Burger (rst_4)
-  { id: 'm_14', restaurantId: 'rst_4', name: 'Double Truffle Bacon Smash', description: 'Two 100% Wagyu smash patties, applewood bacon, black truffle aioli, brioche bun', price: 349, category: 'Burgers', imageUrl: 'https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=600', available: true, vegetarian: false, spicy: false, calories: 820, prepTime: 15, orderCount: 430 },
-  { id: 'm_15', restaurantId: 'rst_4', name: 'Parmesan Truffle Fries', description: 'Skin-on crispy shoestring fries tossed in white truffle oil and parmesan', price: 149, category: 'Sides', imageUrl: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=600', available: true, vegetarian: true, spicy: false, calories: 460, prepTime: 10, orderCount: 620 },
-  { id: 'm_16', restaurantId: 'rst_4', name: 'Crispy Chicken Burger', description: 'Southern fried buttermilk chicken, coleslaw, pickles, sriracha mayo', price: 299, category: 'Burgers', imageUrl: 'https://images.unsplash.com/photo-1606755962773-d324e9a13086?w=600', available: true, vegetarian: false, spicy: true, calories: 720, prepTime: 18, orderCount: 380 },
+  { id: 'm_14', restaurantId: 'rst_4', name: 'Double Truffle Bacon Smash', description: 'Two 100% Wagyu smash patties, applewood bacon, black truffle aioli, brioche bun', price: 349, category: 'Burgers', imageUrl: 'https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=600', available: true, vegetarian: false, spicy: false, calories: 820, protein: 48, carbs: 46, fat: 44, customizable: true, prepTime: 15, orderCount: 430 },
+  { id: 'm_15', restaurantId: 'rst_4', name: 'Parmesan Truffle Fries', description: 'Skin-on crispy shoestring fries tossed in white truffle oil and parmesan', price: 149, category: 'Sides', imageUrl: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=600', available: true, vegetarian: true, spicy: false, calories: 460, protein: 8, carbs: 54, fat: 22, customizable: true, prepTime: 10, orderCount: 620 },
+  { id: 'm_16', restaurantId: 'rst_4', name: 'Crispy Chicken Burger', description: 'Southern fried buttermilk chicken, coleslaw, pickles, sriracha mayo', price: 299, category: 'Burgers', imageUrl: 'https://images.unsplash.com/photo-1606755962773-d324e9a13086?w=600', available: true, vegetarian: false, spicy: true, calories: 720, protein: 36, carbs: 52, fat: 28, customizable: true, prepTime: 18, orderCount: 380 },
 
   // Green & Co. (rst_5)
-  { id: 'm_17', restaurantId: 'rst_5', name: 'Mediterranean Falafel Bowl', description: 'Herbed chickpea falafel, warm organic quinoa, lemon tahini dressing, pickled onions', price: 349, category: 'Bowls', imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600', available: true, vegetarian: true, spicy: false, calories: 480, prepTime: 15, orderCount: 310 },
-  { id: 'm_18', restaurantId: 'rst_5', name: 'Cold-Pressed Immunity Elixir', description: 'Kale, cucumber, green apple, ginger, lemon, and spirulina cold-pressed', price: 149, category: 'Beverages', imageUrl: 'https://images.unsplash.com/photo-1613478223719-2ab802602423?w=600', available: true, vegetarian: true, spicy: false, calories: 110, prepTime: 5, orderCount: 220 },
-  { id: 'm_19', restaurantId: 'rst_5', name: 'Acai Power Bowl', description: 'Frozen acai blend, granola, fresh berries, coconut flakes, honey drizzle', price: 299, category: 'Bowls', imageUrl: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?w=600', available: true, vegetarian: true, spicy: false, calories: 390, prepTime: 10, orderCount: 190 },
+  { id: 'm_17', restaurantId: 'rst_5', name: 'Mediterranean Falafel Bowl', description: 'Herbed chickpea falafel, warm organic quinoa, lemon tahini dressing, pickled onions', price: 349, category: 'Bowls', imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600', available: true, vegetarian: true, spicy: false, calories: 480, protein: 22, carbs: 56, fat: 16, customizable: true, prepTime: 15, orderCount: 310 },
+  { id: 'm_18', restaurantId: 'rst_5', name: 'Cold-Pressed Immunity Elixir', description: 'Kale, cucumber, green apple, ginger, lemon, and spirulina cold-pressed', price: 149, category: 'Beverages', imageUrl: 'https://images.unsplash.com/photo-1613478223719-2ab802602423?w=600', available: true, vegetarian: true, spicy: false, calories: 110, protein: 4, carbs: 24, fat: 1, customizable: false, prepTime: 5, orderCount: 220 },
+  { id: 'm_19', restaurantId: 'rst_5', name: 'Acai Power Bowl', description: 'Frozen acai blend, granola, fresh berries, coconut flakes, honey drizzle', price: 299, category: 'Bowls', imageUrl: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?w=600', available: true, vegetarian: true, spicy: false, calories: 390, protein: 12, carbs: 68, fat: 10, customizable: true, prepTime: 10, orderCount: 190 },
 
   // Momos & More (rst_6)
-  { id: 'm_20', restaurantId: 'rst_6', name: 'Classic Steamed Chicken Momos', description: '10 hand-crafted steamed dumplings with spicy schezwan dipping sauce', price: 149, category: 'Momos', imageUrl: 'https://images.unsplash.com/photo-1562802378-063ec186a863?w=600', available: true, vegetarian: false, spicy: true, calories: 380, prepTime: 15, orderCount: 540 },
-  { id: 'm_21', restaurantId: 'rst_6', name: 'Veg Jhol Momo', description: 'Steamed veg dumplings served in a spicy achar jhol soup broth', price: 129, category: 'Momos', imageUrl: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=600', available: true, vegetarian: true, spicy: true, calories: 320, prepTime: 18, orderCount: 420 }
+  { id: 'm_20', restaurantId: 'rst_6', name: 'Classic Steamed Chicken Momos', description: '10 hand-crafted steamed dumplings with spicy schezwan dipping sauce', price: 149, category: 'Momos', imageUrl: 'https://images.unsplash.com/photo-1562802378-063ec186a863?w=600', available: true, vegetarian: false, spicy: true, calories: 380, protein: 24, carbs: 36, fat: 12, customizable: true, prepTime: 15, orderCount: 540 },
+  { id: 'm_21', restaurantId: 'rst_6', name: 'Veg Jhol Momo', description: 'Steamed veg dumplings served in a spicy achar jhol soup broth', price: 129, category: 'Momos', imageUrl: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=600', available: true, vegetarian: true, spicy: true, calories: 320, protein: 14, carbs: 44, fat: 8, customizable: true, prepTime: 18, orderCount: 420 }
 ];
 
 const COUPONS = [
@@ -914,11 +914,31 @@ module.exports = async function handler(req, res) {
 
     // Server-side price calculation — never trust client prices
     let subtotal = 0;
+    let hasCustomMeal = false;
+    const customSummaries = [];
     const items = (body.items || []).map(line => {
       const it = MENU_ITEMS.find(m => m.id === line.menuItemId);
       if (!it || !it.available) return null;
-      subtotal += it.price * line.quantity;
-      return { menuItemId: it.id, name: it.name, price: it.price, quantity: line.quantity, imageUrl: it.imageUrl };
+      const addOnPrice = Math.max(0, Number(line.addOnPrice || 0));
+      const linePrice = it.price + addOnPrice;
+      subtotal += linePrice * line.quantity;
+      if (line.customizations && line.customizations.length) {
+        hasCustomMeal = true;
+        customSummaries.push(`${it.name} (${line.customizations.join(', ')})`);
+      }
+      return {
+        menuItemId: it.id,
+        name: it.name,
+        price: linePrice,
+        basePrice: it.price,
+        addOnPrice: addOnPrice,
+        quantity: line.quantity,
+        imageUrl: it.imageUrl,
+        customizations: line.customizations || [],
+        nutrition: line.nutrition || { calories: it.calories || 450, protein: it.protein || 24, carbs: it.carbs || 48, fat: it.fat || 14 },
+        dietaryTarget: line.dietaryTarget || '',
+        specialInstructions: line.specialInstructions || ''
+      };
     }).filter(Boolean);
 
     if (!items.length) return res.status(400).json({ message: 'No valid available items in order' });
@@ -964,6 +984,9 @@ module.exports = async function handler(req, res) {
       restaurantId: rest.id,
       restaurantName: rest.name,
       items,
+      hasCustomMeal,
+      customMealSummary: customSummaries.join('; ') || null,
+      nutritionTargets: body.nutritionTargets || null,
       subtotal: Math.round(subtotal * 100) / 100,
       deliveryFee: Math.round(fee * 100) / 100,
       discount: Math.round(couponDiscount * 100) / 100,

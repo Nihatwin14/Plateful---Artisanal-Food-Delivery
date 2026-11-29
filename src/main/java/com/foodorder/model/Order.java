@@ -32,6 +32,9 @@ public class Order {
     private String paymentStatus = "PAID"; // PAID, PENDING
     private String address;
     private String specialInstructions;
+    private boolean hasCustomMeal = false;
+    private String customMealSummary;
+    private java.util.Map<String, Object> nutritionTargets = new java.util.LinkedHashMap<>();
     private int estimatedDeliveryMinutes = 30;
     private Instant createdAt = Instant.now();
 
@@ -71,6 +74,12 @@ public class Order {
     public void setAddress(String address) { this.address = address; }
     public String getSpecialInstructions() { return specialInstructions; }
     public void setSpecialInstructions(String specialInstructions) { this.specialInstructions = specialInstructions; }
+    public boolean isHasCustomMeal() { return hasCustomMeal; }
+    public void setHasCustomMeal(boolean hasCustomMeal) { this.hasCustomMeal = hasCustomMeal; }
+    public String getCustomMealSummary() { return customMealSummary; }
+    public void setCustomMealSummary(String customMealSummary) { this.customMealSummary = customMealSummary; }
+    public java.util.Map<String, Object> getNutritionTargets() { return nutritionTargets; }
+    public void setNutritionTargets(java.util.Map<String, Object> nutritionTargets) { this.nutritionTargets = nutritionTargets; }
     public int getEstimatedDeliveryMinutes() { return estimatedDeliveryMinutes; }
     public void setEstimatedDeliveryMinutes(int estimatedDeliveryMinutes) { this.estimatedDeliveryMinutes = estimatedDeliveryMinutes; }
     public Instant getCreatedAt() { return createdAt; }

@@ -3138,3 +3138,371 @@ body.in-admin-mode .topbar {
   animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* ============================================================
+   Personalized Meal Customization & Nutrition Control
+   ============================================================ */
+.dish-nutrition-chips {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+  margin: 0.35rem 0 0.5rem;
+}
+
+.nutrition-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-xs);
+  background: var(--bg-muted);
+  color: var(--text-body);
+}
+
+.nutrition-chip.pro { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.nutrition-chip.carb { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.nutrition-chip.fat { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+
+.btn-customize-meal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-light);
+  border: 1px solid rgba(5, 150, 105, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.65rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  width: 100%;
+}
+
+.btn-customize-meal:hover {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.custom-meal-card {
+  max-width: 680px;
+  width: 95vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 2rem;
+}
+
+.custom-meal-header {
+  margin-bottom: 1.25rem;
+  text-align: left;
+}
+
+.custom-badge-pill {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 0.2rem 0.65rem;
+  border-radius: 9999px;
+  margin-bottom: 0.5rem;
+}
+
+.custom-dish-subtitle {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+.nutrition-macro-gauges {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.65rem;
+  background: linear-gradient(135deg, #065f46, #059669);
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  color: #fff;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.2);
+}
+
+.macro-gauge-box {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  padding: 0.6rem 0.5rem;
+  text-align: center;
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.macro-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.9;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.2rem;
+}
+
+.macro-val {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.macro-unit {
+  font-size: 0.68rem;
+  opacity: 0.8;
+  display: block;
+}
+
+.custom-section {
+  margin-bottom: 1.35rem;
+  text-align: left;
+}
+
+.custom-section-heading {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 0.5rem;
+}
+
+.goal-preset-chips {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.preset-chip {
+  padding: 0.4rem 0.8rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-surface);
+  color: var(--text-body);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.preset-chip:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.preset-chip.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+  box-shadow: 0 2px 8px var(--primary-glow);
+}
+
+.ingredient-options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.55rem;
+}
+
+.ingredient-card {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-light);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  user-select: none;
+}
+
+.ingredient-card:hover {
+  border-color: var(--primary);
+  background: var(--bg-muted);
+}
+
+.ingredient-card input[type="checkbox"],
+.ingredient-card input[type="radio"] {
+  accent-color: var(--primary);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.ingredient-card.active {
+  border-color: var(--primary);
+  background: #ecfdf5;
+}
+
+.ingredient-details {
+  flex: 1;
+}
+
+.ingredient-title {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.ingredient-sub {
+  display: flex;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.ingredient-price {
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.custom-meal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-light);
+  margin-top: 1.5rem;
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-surface);
+}
+
+.custom-total-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-weight: 700;
+  display: block;
+}
+
+.custom-price-breakdown {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.custom-final-price {
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--primary);
+}
+
+.custom-addon-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Cart Custom specs */
+.cart-item--custom {
+  border-left: 3px solid var(--primary);
+  padding-left: 0.75rem;
+}
+
+.badge-custom-tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-left: 4px;
+}
+
+.cart-custom-specs {
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  background: var(--bg-muted);
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--radius-xs);
+}
+
+.cart-custom-ingredients {
+  color: var(--text-body);
+  font-weight: 600;
+}
+
+.cart-custom-macros {
+  color: #047857;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.cart-custom-notes {
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: 2px;
+}
+
+/* Chef Kitchen Prep Callout */
+.chef-custom-prep-box {
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  margin: 0.6rem 0;
+  color: #14532d;
+}
+
+.chef-custom-prep-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #166534;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.35rem;
+}
+
+.chef-custom-prep-macros {
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: #dcfce7;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  display: inline-block;
+  margin-bottom: 0.35rem;
+}
+
+.chef-custom-prep-ingredients {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #166534;
+}
+
+.chef-custom-prep-note {
+  font-size: 0.8rem;
+  color: #15803d;
+  font-style: italic;
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px dashed #86efac;
+}
+
+@media (max-width: 600px) {
+  .nutrition-macro-gauges {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .ingredient-options-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
