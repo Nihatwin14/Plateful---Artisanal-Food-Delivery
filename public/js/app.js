@@ -809,15 +809,52 @@ const CUSTOM_INGREDIENT_CATALOG = {
 };
 
 let currentCustomDish = null;
+let popularDishesCache = [];
 
-async function openCustomMealModal(dishId) {
-  let entry = menuCache[dishId];
+async function loadPopularDishesForPicker() {
+  if (popularDishesCache.length > 0) return popularDishesCache;
+  try {
+    const items = await api('/popular-items?limit=25');
+    if (Array.isArray(items) && items.length > 0) {
+      popularDishesCache = items;
+      return items;
+    }
+  } catch (e) {
+    // Fallback to cached items
+  }
+  popularDishesCache = Object.values(menuCache).map(e => e.item);
+  return popularDishesCache;
+}
+
+async function openCustomMealModal(dishId, presetGoal) {
+  const dialog = document.getElementById('customMealDialog');
+  if (!dialog) return;
+
+  const dishes = await loadPopularDishesForPicker();
+  const picker = document.getElementById('customDishSelect');
+  if (picker && dishes.length > 0) {
+    picker.innerHTML = dishes.map(d => `
+      <option value="${esc(d.id)}">${esc(d.name)} (${CURRENCY}${d.price} • ${d.calories || 420} kcal • ${esc(d.restaurantName || 'Artisanal Kitchen')})</option>
+    `).join('');
+  }
+
+  let targetId = dishId;
+  if (!targetId && dishes.length > 0) {
+    targetId = dishes[0].id;
+  }
+  if (!targetId) targetId = 'm_1';
+
+  if (picker) {
+    picker.value = targetId;
+  }
+
+  let entry = menuCache[targetId];
   if (!entry) {
     try {
-      const item = await api('/menu/' + encodeURIComponent(dishId));
-      const restaurant = item.restaurantId ? await api('/restaurants/' + encodeURIComponent(item.restaurantId)) : { id: 'r_1', name: 'Artisanal Kitchen', deliveryFee: 40 };
+      const item = await api('/menu/' + encodeURIComponent(targetId));
+      const restaurant = item.restaurantId ? await api('/restaurants/' + encodeURIComponent(item.restaurantId)) : { id: 'rst_1', name: 'Lantern Noodle House', deliveryFee: 30 };
       entry = { item, restaurant };
-      menuCache[dishId] = entry;
+      menuCache[targetId] = entry;
     } catch (e) {
       toast('Could not load dish details for customization', 'error');
       return;
@@ -826,17 +863,17 @@ async function openCustomMealModal(dishId) {
 
   currentCustomDish = entry;
   const dish = entry.item;
-  const dialog = document.getElementById('customMealDialog');
-  if (!dialog) return;
 
-  const titleEl = document.getElementById('customMealDishName');
-  const descEl = document.getElementById('customMealDishDesc');
-  const idInp = document.getElementById('customMealDishId');
+  const titleEl = document.getElementById('customMealTitle') || document.getElementById('customMealDishName');
+  const descEl = document.getElementById('customMealSubtitle') || document.getElementById('customMealDishDesc');
+  const idInp = document.getElementById('customDishId') || document.getElementById('customMealDishId');
+  const restInp = document.getElementById('customRestId');
   const notesInp = document.getElementById('customSpecialNotes');
 
   if (titleEl) titleEl.textContent = `Personalize: ${dish.name}`;
-  if (descEl) descEl.textContent = dish.description || 'Select ingredients, balance macronutrients, and instruct the restaurant kitchen.';
+  if (descEl) descEl.textContent = dish.description || 'Select food ingredients, specify dietary preferences, and balance nutritional macros.';
   if (idInp) idInp.value = dish.id;
+  if (restInp && entry.restaurant) restInp.value = entry.restaurant.id;
   if (notesInp) notesInp.value = '';
 
   // Render Base Options (radio buttons)
@@ -859,7 +896,6 @@ async function openCustomMealModal(dishId) {
   // Render Protein Boosters (checkboxes)
   const proGrid = document.getElementById('proteinOptions');
   if (proGrid) {
-    // If dish is vegetarian, exclude chicken by default
     const availableProteins = dish.vegetarian
       ? CUSTOM_INGREDIENT_CATALOG.proteins.filter(p => p.id !== 'pro_chicken')
       : CUSTOM_INGREDIENT_CATALOG.proteins;
@@ -912,12 +948,18 @@ async function openCustomMealModal(dishId) {
     `).join('');
   }
 
-  // Reset preset chips to 'Balanced'
-  document.querySelectorAll('#goalPresets .preset-chip').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.goal === 'balanced');
+  // Preset chips sync
+  const targetGoal = presetGoal || 'balanced';
+  document.querySelectorAll('#goalPresetChips .preset-chip, #goalPresets .preset-chip').forEach(btn => {
+    btn.classList.toggle('active', (btn.dataset.preset || btn.dataset.goal) === targetGoal);
   });
 
-  recalculateCustomNutrition();
+  if (targetGoal !== 'balanced') {
+    applyDietaryGoalPreset(targetGoal);
+  } else {
+    recalculateCustomNutrition();
+  }
+
   dialog.showModal();
 }
 
@@ -984,17 +1026,19 @@ function recalculateCustomNutrition() {
   const finalFat = Math.max(2, Math.round(baseFat + deltaFat));
   const totalPrice = Math.round(basePrice + addOnTotal);
 
-  const calEl = document.getElementById('gaugeCalories');
-  const proEl = document.getElementById('gaugeProtein');
-  const carbEl = document.getElementById('gaugeCarbs');
-  const fatEl = document.getElementById('gaugeFat');
-  const totalEl = document.getElementById('customTotalPrice');
+  const calEl = document.getElementById('macroCalVal') || document.getElementById('gaugeCalories');
+  const proEl = document.getElementById('macroProVal') || document.getElementById('gaugeProtein');
+  const carbEl = document.getElementById('macroCarbVal') || document.getElementById('gaugeCarbs');
+  const fatEl = document.getElementById('macroFatVal') || document.getElementById('gaugeFat');
+  const totalEl = document.getElementById('customFinalPrice') || document.getElementById('customTotalPrice');
+  const addonHintEl = document.getElementById('customAddonHint');
 
   if (calEl) calEl.textContent = finalCal;
-  if (proEl) proEl.textContent = finalPro;
-  if (carbEl) carbEl.textContent = finalCarb;
-  if (fatEl) fatEl.textContent = finalFat;
+  if (proEl) proEl.textContent = finalPro + (proEl.id === 'macroProVal' ? 'g' : '');
+  if (carbEl) carbEl.textContent = finalCarb + (carbEl.id === 'macroCarbVal' ? 'g' : '');
+  if (fatEl) fatEl.textContent = finalFat + (fatEl.id === 'macroFatVal' ? 'g' : '');
   if (totalEl) totalEl.textContent = money(totalPrice);
+  if (addonHintEl) addonHintEl.textContent = `(Includes ${money(addOnTotal)} add-ons)`;
 }
 
 function applyDietaryGoalPreset(goal) {
@@ -1057,17 +1101,28 @@ function applyDietaryGoalPreset(goal) {
 // Dialog wiring
 const customMealDialog = document.getElementById('customMealDialog');
 if (customMealDialog) {
-  const closeBtn = document.getElementById('closeCustomMealBtn');
+  const closeBtn = document.getElementById('customMealCloseBtn') || document.getElementById('closeCustomMealBtn');
   if (closeBtn) closeBtn.onclick = () => customMealDialog.close();
 
-  const presetsBox = document.getElementById('goalPresets');
+  // Dish picker switch listener
+  const dishPicker = document.getElementById('customDishSelect');
+  if (dishPicker) {
+    dishPicker.addEventListener('change', () => {
+      const selectedId = dishPicker.value;
+      if (selectedId) {
+        openCustomMealModal(selectedId);
+      }
+    });
+  }
+
+  const presetsBox = document.getElementById('goalPresetChips') || document.getElementById('goalPresets');
   if (presetsBox) {
     presetsBox.addEventListener('click', e => {
       const chip = e.target.closest('.preset-chip');
       if (!chip) return;
-      document.querySelectorAll('#goalPresets .preset-chip').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('#goalPresetChips .preset-chip, #goalPresets .preset-chip').forEach(c => c.classList.remove('active'));
       chip.classList.add('active');
-      applyDietaryGoalPreset(chip.dataset.goal);
+      applyDietaryGoalPreset(chip.dataset.preset || chip.dataset.goal);
     });
   }
 
@@ -1137,7 +1192,7 @@ if (customMealDialog) {
 
       const notesInp = document.getElementById('customSpecialNotes');
       const specialNotes = notesInp ? notesInp.value.trim() : '';
-      const activePresetBtn = document.querySelector('#goalPresets .preset-chip.active');
+      const activePresetBtn = document.querySelector('#goalPresetChips .preset-chip.active, #goalPresets .preset-chip.active');
       const dietaryTarget = activePresetBtn ? activePresetBtn.textContent.trim() : 'Personalized Nutrition';
 
       const finalCal = Math.max(80, Math.round((dish.calories || 420) + deltaCal));
@@ -1186,6 +1241,78 @@ document.addEventListener('click', e => {
   }
 });
 
+// Floating Action Button
+const fabBtn = document.getElementById('fabCustomizeMeal');
+if (fabBtn) {
+  fabBtn.onclick = () => openCustomMealModal();
+}
+
+// Top navigation custom meal button
+const navCustomBtn = document.getElementById('navCustomMealBtn');
+if (navCustomBtn) {
+  navCustomBtn.onclick = () => openCustomMealModal();
+}
+
+// Mobile drawer custom meal button
+const mNavCustom = document.getElementById('mNavCustomMeal');
+if (mNavCustom) {
+  mNavCustom.onclick = () => {
+    closeMobileNav();
+    openCustomMealModal();
+  };
+}
+
+// AI Widget Customize button
+const aiWidgetBtn = document.getElementById('aiWidgetCustomizeBtn');
+if (aiWidgetBtn) {
+  aiWidgetBtn.onclick = () => {
+    const aiDiag = document.getElementById('aiDialog');
+    if (aiDiag && aiDiag.close) aiDiag.close();
+    openCustomMealModal();
+  };
+}
+
+// AI Widget goal chips delegation
+const aiWidget = document.getElementById('aiCustomMealWidget');
+if (aiWidget) {
+  aiWidget.addEventListener('click', e => {
+    const chip = e.target.closest('[data-ai-goal]');
+    if (chip) {
+      const aiDiag = document.getElementById('aiDialog');
+      if (aiDiag && aiDiag.close) aiDiag.close();
+      openCustomMealModal(null, chip.dataset.aiGoal);
+    }
+  });
+}
+
+// AI Messages delegation for customizer buttons in chat
+const aiMsgs = document.getElementById('aiMessages');
+if (aiMsgs) {
+  aiMsgs.addEventListener('click', e => {
+    const customBtn = e.target.closest('[data-ai-custom]');
+    if (customBtn) {
+      const aiDiag = document.getElementById('aiDialog');
+      if (aiDiag && aiDiag.close) aiDiag.close();
+      openCustomMealModal(customBtn.dataset.aiCustom);
+      return;
+    }
+    const launchBtn = e.target.closest('[data-ai-launch-custom]');
+    if (launchBtn) {
+      const aiDiag = document.getElementById('aiDialog');
+      if (aiDiag && aiDiag.close) aiDiag.close();
+      openCustomMealModal();
+      return;
+    }
+    const goalBtn = e.target.closest('[data-ai-goal]');
+    if (goalBtn) {
+      const aiDiag = document.getElementById('aiDialog');
+      if (aiDiag && aiDiag.close) aiDiag.close();
+      openCustomMealModal(null, goalBtn.dataset.aiGoal);
+      return;
+    }
+  });
+}
+
 /* ============================================================
    AI Food Assistant
    ============================================================ */
@@ -1197,7 +1324,7 @@ function openAIDialog() {
     // Show welcome message
     const msgs = $('#aiMessages');
     if (!msgs.children.length) {
-      addAIMessage('bot', null, `Hey there! 👋 I'm your <strong>Plateful AI Food Assistant</strong>. I can help you find the perfect dish based on your preferences, budget, or cravings.<br><br>What would you like to eat today?`);
+      addAIMessage('bot', null, `Hey there! 👋 I'm your <strong>Plateful AI Food Assistant</strong>. I can help you find dishes based on your preferences, budget, or <strong>personalized nutrition goals</strong> (Calories, Protein, Carbs, Fats).<br><br>What would you like to eat today?`);
     }
   }
 }
@@ -1243,13 +1370,26 @@ function addAIMessage(type, results, text) {
           <div class="ai-dish-result-info">
             <div class="ai-dish-result-name">${esc(item.name)}</div>
             <div class="ai-dish-result-rest">${esc(item.restaurantName)}</div>
-            ${item.vegetarian ? '<span style="font-size:0.68rem; color:#15803d; font-weight:700;">🌱 Veg</span>' : ''}
-            ${item.spicy ? '<span style="font-size:0.68rem; color:#b45309; font-weight:700; margin-left:4px;">🌶️ Spicy</span>' : ''}
+            <div style="display:flex; align-items:center; gap:5px; margin-top:2px;">
+              ${item.vegetarian ? '<span style="font-size:0.68rem; color:#15803d; font-weight:700;">🌱 Veg</span>' : '<span style="font-size:0.68rem; color:#b91c1c; font-weight:700;">Non-Veg</span>'}
+              ${item.spicy ? '<span style="font-size:0.68rem; color:#b45309; font-weight:700;">🌶️ Spicy</span>' : ''}
+              <span style="font-size:0.68rem; color:var(--text-soft); font-weight:600;">• 🔥 ${item.calories || 420} kcal • 💪 ${item.protein || 24}g P</span>
+            </div>
           </div>
-          <div class="ai-dish-result-price">${CURRENCY}${item.price}</div>`;
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+            <div class="ai-dish-result-price">${CURRENCY}${item.price}</div>
+            <button type="button" class="btn btn-primary small" style="font-size:0.72rem; padding:0.22rem 0.6rem; border-radius:var(--radius-full);" data-ai-custom="${esc(item.id)}">✨ Customize</button>
+          </div>`;
         r.dataset.itemId = item.id;
         r.dataset.restId = item.restaurantId;
-        r.onclick = () => {
+        r.onclick = (ev) => {
+          const customBtn = ev.target.closest('[data-ai-custom]');
+          if (customBtn) {
+            ev.stopPropagation();
+            aiDialog.close();
+            openCustomMealModal(customBtn.dataset.aiCustom);
+            return;
+          }
           aiDialog.close();
           location.hash = '#/r/' + item.restaurantId;
         };
@@ -1277,10 +1417,39 @@ $('#aiForm').addEventListener('submit', async e => {
   sendBtn.innerHTML = '<span class="inline-spinner"></span>';
 
   try {
+    const isCustomQuery = /custom|personaliz|nutrition|macro|protein|keto|calorie|diet|deficit|weight|clean/i.test(query);
     const res = await api('/ai/recommend', { method: 'POST', body: { query } });
-    addAIMessage('bot', res.results, res.explanation);
+    
+    if (isCustomQuery) {
+      const customWidgetHtml = `
+        I can help you build and customize your meal with your exact macronutrient targets and fresh artisanal ingredients!
+        <div class="ai-custom-meal-widget" style="margin-top:0.6rem;">
+          <div class="ai-widget-header">
+            <div class="ai-widget-title-wrap">
+              <span class="ai-widget-icon">🥗</span>
+              <div>
+                <div class="ai-widget-title">Bespoke Nutrition & Meal Builder</div>
+                <div class="ai-widget-sub">Specify targets, pick ingredients & instruct the chef</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary small ai-widget-cta" data-ai-launch-custom="true">
+              ✨ Open Customizer
+            </button>
+          </div>
+          <div class="ai-widget-chips">
+            <button type="button" class="ai-widget-chip" data-ai-goal="high-protein">💪 High Protein (+20g)</button>
+            <button type="button" class="ai-widget-chip" data-ai-goal="low-carb">🥑 Low Carb (Keto)</button>
+            <button type="button" class="ai-widget-chip" data-ai-goal="low-cal">🔥 &lt;400 kcal Deficit</button>
+            <button type="button" class="ai-widget-chip" data-ai-goal="vegan">🌱 Clean Vegan</button>
+          </div>
+        </div>
+      `;
+      addAIMessage('bot', res.results, customWidgetHtml + '<br>' + (res.explanation || 'Here are the best dishes matching your nutritional goals:'));
+    } else {
+      addAIMessage('bot', res.results, res.explanation);
+    }
   } catch (err) {
-    addAIMessage('bot', null, 'Sorry, I had trouble understanding that. Try something like "veg dishes under ₹300" or "spicy noodles".');
+    addAIMessage('bot', null, 'Sorry, I had trouble understanding that. Try something like "veg dishes under ₹300", "customize high protein meal", or "spicy noodles".');
   } finally {
     sendBtn.disabled = false;
     sendBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';

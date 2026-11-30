@@ -82,6 +82,12 @@
           <span>AI Assistant</span>
         </button>
 
+        <!-- Custom Meal & Nutrition Button -->
+        <button class="btn nav-custom-meal-btn" id="navCustomMealBtn" type="button" title="Personalize your meal with ingredients and nutrition targets" aria-label="Personalize Meal & Nutrition">
+          <span style="font-size:0.95rem;">🥗</span>
+          <span>Customize Meal</span>
+        </button>
+
         <!-- User Menu -->
         <div class="user-menu-wrapper" id="userMenuWrapper">
           <button class="btn ghost user-btn" id="authBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="userDropdown">
@@ -148,6 +154,7 @@
         <a href="#/orders" data-nav="orders" class="mobile-nav-link" id="mNavOrders">📦 My Orders</a>
         <a href="#/owner" data-nav="owner" class="mobile-nav-link" id="mNavOwner" hidden>🏪 Merchant</a>
         <a href="#/admin" data-nav="admin" class="mobile-nav-link" id="mNavAdmin">⚙️ Admin</a>
+        <button type="button" class="mobile-nav-link" id="mNavCustomMeal">🥗 Customize Meal & Nutrition</button>
         <button type="button" class="mobile-nav-link" id="mNavAI">✨ AI Assistant</button>
         <button type="button" class="mobile-nav-link mobile-auth-btn" id="mNavAuth">Sign In</button>
       </nav>
@@ -322,11 +329,35 @@
 
       <div class="ai-suggestions">
         <button type="button" class="ai-suggest-chip" data-suggest="Suggest dinner under ₹300">🍽️ Dinner under ₹300</button>
+        <button type="button" class="ai-suggest-chip" data-suggest="Customize high protein meal">🥗 Custom High-Protein</button>
         <button type="button" class="ai-suggest-chip" data-suggest="Show me vegetarian dishes">🌱 Vegetarian options</button>
+        <button type="button" class="ai-suggest-chip" data-suggest="Personalize low carb keto order">🥑 Custom Keto / Low-Carb</button>
         <button type="button" class="ai-suggest-chip" data-suggest="I want something spicy">🌶️ Spicy dishes</button>
         <button type="button" class="ai-suggest-chip" data-suggest="Healthy bowl under ₹400">🥗 Healthy bowls</button>
         <button type="button" class="ai-suggest-chip" data-suggest="Best rated burgers">🍔 Best burgers</button>
         <button type="button" class="ai-suggest-chip" data-suggest="Quick delivery pizza">🍕 Quick pizza</button>
+      </div>
+
+      <!-- Personalized Meal Customization & Nutrition Control Widget -->
+      <div class="ai-custom-meal-widget" id="aiCustomMealWidget">
+        <div class="ai-widget-header">
+          <div class="ai-widget-title-wrap">
+            <span class="ai-widget-icon">🥗</span>
+            <div>
+              <div class="ai-widget-title">Personalized Meal & Nutrition Control</div>
+              <div class="ai-widget-sub">Specify targets (Calories, Protein, Carbs, Fats) and pick fresh ingredients</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary small ai-widget-cta" id="aiWidgetCustomizeBtn">
+            ✨ Customize Order
+          </button>
+        </div>
+        <div class="ai-widget-chips">
+          <button type="button" class="ai-widget-chip" data-ai-goal="high-protein">💪 High Protein (+20g)</button>
+          <button type="button" class="ai-widget-chip" data-ai-goal="low-carb">🥑 Low Carb (Keto)</button>
+          <button type="button" class="ai-widget-chip" data-ai-goal="low-cal">🔥 &lt;400 kcal Deficit</button>
+          <button type="button" class="ai-widget-chip" data-ai-goal="vegan">🌱 Clean Vegan</button>
+        </div>
       </div>
 
       <div class="ai-chat-messages" id="aiMessages" role="log" aria-live="polite"></div>
@@ -415,6 +446,12 @@
         <span class="custom-badge-pill">🥗 Personalized Meal & Nutrition Control</span>
         <h2 class="dialog-title" id="customMealTitle">Customize Your Dish</h2>
         <p class="custom-dish-subtitle" id="customMealSubtitle">Select food ingredients, specify dietary preferences, and balance nutritional macros.</p>
+        
+        <!-- Dish Selector (allows customizing any dish from anywhere) -->
+        <div class="custom-dish-selector-wrap" id="customDishPickerWrap">
+          <label class="custom-dish-label" for="customDishSelect">🍽️ Selecting Dish to Personalize:</label>
+          <select id="customDishSelect" class="custom-dish-select" aria-label="Select dish to personalize"></select>
+        </div>
       </div>
 
       <!-- Real-Time Dynamic Macro Gauges -->
@@ -504,6 +541,13 @@
       </form>
     </div>
   </dialog>
+
+  <!-- Floating Action Button for Personalized Meal Customization -->
+  <button id="fabCustomizeMeal" class="fab-custom-meal" type="button" title="Personalize Meal & Nutrition Targets" aria-label="Personalize Meal & Nutrition">
+    <span class="fab-icon">🥗</span>
+    <span class="fab-text">Customize Meal</span>
+    <span class="fab-badge">✨</span>
+  </button>
 
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true">
